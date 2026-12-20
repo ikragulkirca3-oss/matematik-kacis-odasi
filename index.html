@@ -14,6 +14,24 @@ button,input{font:inherit}button{cursor:pointer}
 .overlay{position:absolute;inset:0;background:#081321bb;display:none;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(5px)}.overlay.show{display:flex}.dialog{width:min(440px,100%);background:#17263a;border:1px solid #47617e;border-radius:19px;padding:22px;box-shadow:0 25px 70px #0008}.dialog-kicker{font-size:11px;color:var(--mint);font-weight:900;letter-spacing:.16em;text-transform:uppercase}.dialog h2{font-size:23px;margin:7px 0 8px}.question{color:#d4e0ef;line-height:1.55;margin:0 0 17px}.answer-row{display:flex;gap:8px}.answer-row input{min-width:0;flex:1;background:#0d1929;border:1px solid #3b506b;border-radius:10px;padding:12px;color:white;outline:none}.answer-row input:focus{border-color:#79aaff;box-shadow:0 0 0 3px #79aaff22}.feedback{min-height:23px;font-size:12px;color:var(--gold);margin-top:10px}.dialog-actions{display:flex;justify-content:space-between;gap:8px;margin-top:8px}.small{font-size:12px;padding:9px 12px}.win{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;background:#091525eF;padding:24px}.win.show{display:flex}.win h2{font-size:clamp(28px,5vw,46px);margin:8px}.win p{color:#c4d4e8;max-width:420px;line-height:1.6}.win-mark{font-size:54px}
 @media(max-width:820px){.layout{grid-template-columns:1fr}.side{grid-template-columns:1fr 1fr}.side-card:last-child{grid-column:1/-1}.shell{padding:14px 10px 22px}.touch-controls{display:flex}.hintbar{font-size:11px}.top{align-items:flex-start}.top-actions .ghost{padding:8px 10px;font-size:12px}}
 @media(max-width:520px){.side{grid-template-columns:1fr}.side-card:last-child{grid-column:auto}.game-head{align-items:flex-start;flex-direction:column}.progress-wrap{width:100%}.top-actions{flex-direction:column}.brand{gap:8px}.logo{width:38px;height:38px}.hintbar{align-items:flex-start;flex-direction:column}.stage-wrap{padding:7px}}
+
+/* Modern visual refresh */
+:root{--bg:#091522;--panel:#142438;--line:#31475e;--text:#f1f7fb;--muted:#a9bdcc;--mint:#72e0c2;--blue:#8db9ff;--gold:#f4cb7b}
+body{background:radial-gradient(ellipse at 50% -18%,#31516a 0,#14283b 40%,#081522 100%);background-attachment:fixed}
+.shell{max-width:1320px;padding-top:28px}
+.game-card,.side-card{background:linear-gradient(155deg,#1a3045,#102033);border:1px solid #3b536b;border-radius:22px;box-shadow:0 22px 65px #02091488}
+.game-head{padding:17px 20px;border-bottom:1px solid #344c63}
+.stage-wrap{padding:15px;background:linear-gradient(145deg,#0b1928,#172b3d)}
+.stage{border-radius:16px;box-shadow:0 0 0 1px #ffffff22,0 16px 40px #0005}
+.side-card{padding:19px}
+.stat{background:linear-gradient(145deg,#10243a,#1a3045);border-color:#3a526b}
+.room-dot{background:#263e55;border-color:#47627a}
+.room-dot.current{background:linear-gradient(145deg,#2b6480,#31558b);box-shadow:0 0 0 2px #8db9ff44,0 0 18px #6ba9dc55}
+.room-dot.done{background:#1d6658;border-color:#58c6a6;color:#d2fff0}
+.ghost,.soft{background:linear-gradient(145deg,#203951,#172b40);border-color:#49647d}
+.primary{background:linear-gradient(120deg,#73e4c4,#8ebaff);box-shadow:0 7px 20px #5ac6b433}
+.dialog{background:linear-gradient(145deg,#1c354c,#11243a);border-color:#5a7894}
+@media(max-width:820px){.stage-wrap{padding:9px}.side-card{padding:15px}}
 </style>
 </head>
 <body>
@@ -56,43 +74,76 @@ const keys={};let room=0,solved=0,hints=3,quizOpen=false,player={x:480,y:495,r:1
 const obstacles=[{x:70,y:190,w:160,h:55},{x:730,y:190,w:160,h:55},{x:95,y:385,w:130,h:48},{x:735,y:385,w:130,h:48}];
 const colors=[["#d8e8e6","#b6d3cd","#5b8f83"],["#e4e1f1","#c9c2e6","#7d72ad"],["#dce9f5","#b8d3ec","#5e8fbd"],["#f1e4d7","#e6cbb1","#b77d55"],["#e5ebd9","#cbdab4","#78975b"],["#e7e0ed","#d4c3e5","#8b70a8"],["#e0e9e9","#c0d7d4","#668f8a"],["#eee5d9","#dfcdb4","#a9895e"],["#dce5ef","#c1d2e5","#6887aa"],["#e5e7f0","#c4cde2","#6b7ea7"]];
 function rounded(x,y,w,h,r,fill,stroke){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke()}}
+function shadow(x,y,rx,ry,blur=12){ctx.save();ctx.shadowColor="#07111f88";ctx.shadowBlur=blur;ctx.fillStyle="#07111f55";ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill();ctx.restore()}
+function panel(x,y,w,h,fill,stroke="#ffffff30",r=12){ctx.save();ctx.shadowColor="#08152566";ctx.shadowBlur=14;ctx.shadowOffsetY=5;rounded(x,y,w,h,r,fill,stroke);ctx.restore()}
+function plant(x,y,scale=1){ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);shadow(0,4,22,8,7);rounded(-17,-3,34,27,7,"#b87955","#f3c7a0");ctx.fillStyle="#276e5c";[[-12,-24,13],[-2,-34,15],[12,-23,12],[0,-17,11]].forEach(([a,b,r])=>{ctx.beginPath();ctx.ellipse(a,b,r*.65,r,Math.PI/5,0,Math.PI*2);ctx.fill()});ctx.fillStyle="#65ad82";ctx.beginPath();ctx.ellipse(-2,-30,5,12,-.4,0,Math.PI*2);ctx.fill();ctx.restore()}
+function desk(x,y,w,h,accent="#5b7891"){shadow(x+w/2,y+h/2+10,w*.48,h*.38,14);panel(x,y,w,h,"#d7e1e8","#ffffff",12);rounded(x+8,y+7,w-16,9,4,"#ffffff99");rounded(x+w*.12,y+h*.28,w*.76,h*.48,7,accent);rounded(x+w*.18,y+h*.34,w*.64,h*.12,4,"#b9e8e7");ctx.fillStyle="#d9f8f3";ctx.beginPath();ctx.arc(x+w*.78,y+h*.68,4,0,Math.PI*2);ctx.fill()}
+function shelf(x,y,w,h){shadow(x+w/2,y+h/2+8,w*.48,h*.38,12);panel(x,y,w,h,"#536b7e","#a9c2d2",8);for(let i=1;i<4;i++){ctx.fillStyle="#d5e0e8";ctx.fillRect(x+5,y+i*h/4,w-10,4)}for(let i=0;i<7;i++){let bx=x+10+i*((w-24)/7);ctx.fillStyle=["#70b6a3","#8ba8d6","#d6a66e","#b48bc7"][i%4];rounded(bx,y+10+(i%2)*4,7,h*.19,2,ctx.fillStyle)}}
 function drawRoom(){
- const c=colors[room],g=ctx.createLinearGradient(0,0,960,600);g.addColorStop(0,c[0]);g.addColorStop(1,c[1]);ctx.fillStyle=g;ctx.fillRect(0,0,960,600);
- // floor tiles
- ctx.strokeStyle="#ffffff35";ctx.lineWidth=2;for(let x=35;x<960;x+=74){ctx.beginPath();ctx.moveTo(x,25);ctx.lineTo(x,575);ctx.stroke()}for(let y=45;y<600;y+=74){ctx.beginPath();ctx.moveTo(25,y);ctx.lineTo(935,y);ctx.stroke()}
- // wall frame
- rounded(18,18,924,564,22,"#ffffff20","#ffffffa0");rounded(34,34,892,532,16,"#ffffff12");
- // upper door
- rounded(407,35,146,78,13,"#31465a","#ffffff99");rounded(421,47,118,56,8,room===9&&solved===10?"#5aaf91":"#405c70");ctx.fillStyle="#f8f3d9";ctx.font="bold 15px system-ui";ctx.textAlign="center";ctx.fillText(room===9?"ÇIKIŞ":"SONRAKİ ODA",480,80);
- ctx.fillStyle="#ffffffaa";ctx.font="12px system-ui";ctx.fillText("MATEMATİK AKADEMİSİ  /  "+String(room+1).padStart(2,"0"),480,145);
- // windows and wall decor
- rounded(68,58,126,78,9,"#91b9c3","#ffffffaa");ctx.fillStyle="#e7f6f3";ctx.fillRect(128,60,4,74);ctx.fillRect(70,94,122,4);
- rounded(766,58,126,78,9,"#91b9c3","#ffffffaa");ctx.fillStyle="#e7f6f3";ctx.fillRect(828,60,4,74);ctx.fillRect(768,94,122,4);
- // furniture
- obstacles.forEach((o,i)=>{rounded(o.x,o.y,o.w,o.h,10,i%2?"#b7a58e":"#9bb2b3","#ffffff88");rounded(o.x+10,o.y+8,o.w-20,10,4,"#ffffff55");});
- // side cabinets
- rounded(42,260,90,75,12,"#8aa4a1","#ffffff88");rounded(828,260,90,75,12,"#8aa4a1","#ffffff88");
- // central puzzle station
- ctx.save();ctx.shadowColor="#1c3b54";ctx.shadowBlur=24;rounded(370,245,220,145,19,"#304b61","#ffffff");ctx.restore();
- rounded(387,260,186,108,12,"#15283b","#85b7c4");rounded(401,273,158,58,8,"#213e54","#456b7e");
- ctx.fillStyle="#8ff0d0";ctx.textAlign="center";ctx.font="900 12px system-ui";ctx.fillText("MATEMATİK PANELİ",480,294);
- ctx.fillStyle="#e6f5ff";ctx.font="24px system-ui";ctx.fillText("✳",480,321);
- // glowing interaction marker
- const pulse=0.5+Math.sin(performance.now()/260)*.18;ctx.beginPath();ctx.arc(480,410,24+pulse*8,0,Math.PI*2);ctx.strokeStyle="#4ce0bd";ctx.globalAlpha=.65;ctx.lineWidth=4;ctx.stroke();ctx.globalAlpha=1;
- ctx.fillStyle="#244f59";ctx.font="bold 13px system-ui";ctx.fillText("E",480,415);
- // plant pots
- [ [285,490],[675,490] ].forEach(([x,y])=>{rounded(x-19,y-16,38,32,7,"#ba8d70");ctx.fillStyle="#498b72";ctx.beginPath();ctx.arc(x,y-24,15,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(x-10,y-30,9,0,Math.PI*2);ctx.fill();});
- // room title sign
- rounded(365,164,230,42,10,"#ffffffa8");ctx.fillStyle="#334c5a";ctx.font="bold 16px system-ui";ctx.fillText(rooms[room].name,480,191);
- // player shadow and character
- ctx.beginPath();ctx.ellipse(player.x,player.y+14,18,8,0,0,Math.PI*2);ctx.fillStyle="#1b334455";ctx.fill();
- ctx.fillStyle="#2d5373";ctx.beginPath();ctx.roundRect(player.x-13,player.y-3,26,28,9);ctx.fill();
- ctx.fillStyle="#f0c6a2";ctx.beginPath();ctx.arc(player.x,player.y-12,13,0,Math.PI*2);ctx.fill();
- ctx.fillStyle="#24354b";ctx.beginPath();ctx.arc(player.x,player.y-17,13,Math.PI,Math.PI*2);ctx.fill();
- ctx.fillStyle="#1e3348";ctx.beginPath();ctx.arc(player.x-4,player.y-12,1.8,0,Math.PI*2);ctx.arc(player.x+4,player.y-12,1.8,0,Math.PI*2);ctx.fill();
- ctx.fillStyle="#dff8ef";ctx.font="bold 11px system-ui";ctx.textAlign="center";ctx.fillText("SEN",player.x,player.y+43);
- if(near&&!quizOpen){rounded(player.x-91,player.y-72,182,29,9,"#12263be8","#4ce0bd");ctx.fillStyle="#eafff8";ctx.font="bold 12px system-ui";ctx.fillText("E  •  PANELİ İNCELE",player.x,player.y-53)}
- if(toast&&performance.now()<toastUntil){rounded(270,520,420,42,12,"#12263bea","#ffffff55");ctx.fillStyle="#fff";ctx.font="bold 14px system-ui";ctx.fillText(toast,480,546)}
+ const palettes=[
+  ["#dce9ed","#b8cbd3","#4b8290","#79b8b0"],["#e5e5f0","#c8d1e3","#716c9e","#a5a4d4"],["#dceaf3","#b9d7e8","#467c9e","#8cc7d8"],["#eee4d8","#d8c7b3","#a16e4d","#d1a77d"],["#e4eddf","#c6d9c0","#668b65","#a9c78d"],["#e8e1ef","#d0c3e1","#80669e","#b99bcf"],["#e1ebea","#bed5d0","#477e78","#8ab8a9"],["#eee8dc","#d9ccb5","#9a8057","#c9ae79"],["#dfe8f1","#c0d1e2","#5e789a","#92afd0"],["#e1e8ee","#bdcbd9","#425f83","#81a9c7"]
+ ];
+ const c=palettes[room],now=performance.now();
+ const bg=ctx.createLinearGradient(0,0,960,600);bg.addColorStop(0,c[0]);bg.addColorStop(1,c[1]);ctx.fillStyle=bg;ctx.fillRect(0,0,960,600);
+ // Soft pools of light and subtle floor grid
+ const glow=ctx.createRadialGradient(480,270,35,480,285,570);glow.addColorStop(0,"#ffffff55");glow.addColorStop(1,"#ffffff00");ctx.fillStyle=glow;ctx.fillRect(0,0,960,600);
+ for(let y=125;y<580;y+=58)for(let x=30+(Math.floor(y/58)%2)*29;x<940;x+=58){ctx.fillStyle="#ffffff12";ctx.fillRect(x,y,1,1)}
+ ctx.strokeStyle="#ffffff25";ctx.lineWidth=1;for(let x=30;x<950;x+=58){ctx.beginPath();ctx.moveTo(x,126);ctx.lineTo(x,570);ctx.stroke()}for(let y=126;y<580;y+=58){ctx.beginPath();ctx.moveTo(28,y);ctx.lineTo(932,y);ctx.stroke()}
+ // perimeter walls, skirting and corner details
+ ctx.save();ctx.shadowColor="#172c40aa";ctx.shadowBlur=22;rounded(15,12,930,576,24,"#536b7d","#f7fbff");ctx.restore();
+ rounded(27,24,906,552,17,c[0],"#ffffff");
+ rounded(30,25,900,88,12,"#30475b","#ffffff55");
+ ctx.fillStyle="#ffffff22";ctx.fillRect(43,104,874,5);
+ // overhead ceiling lamps
+ [170,480,790].forEach(x=>{ctx.save();ctx.shadowColor="#fff";ctx.shadowBlur=24;rounded(x-43,38,86,8,4,"#fff2c8");ctx.restore();ctx.fillStyle="#ffffff99";ctx.fillRect(x-27,39,54,2)});
+ // room-specific window / wall display
+ if(room%3!==1){rounded(62,43,145,58,8,"#8fc5d0","#d9f6f3");ctx.fillStyle="#e8ffff";ctx.fillRect(132,45,4,54);ctx.fillRect(64,70,141,4);ctx.fillStyle="#ffffff55";ctx.fillRect(68,47,58,20)}
+ else {rounded(62,43,145,58,8,"#263c54","#86a6c1");ctx.fillStyle="#8ce6d2";ctx.font="bold 11px system-ui";ctx.textAlign="left";ctx.fillText("SYSTEM / ONLINE",76,66);ctx.fillStyle="#6da9c7";ctx.fillRect(76,77,105,5);ctx.fillStyle="#9de5ce";ctx.fillRect(76,77,75,5)}
+ rounded(753,43,145,58,8,"#263b50","#8ba9bd");ctx.fillStyle="#a7c6d9";ctx.font="bold 10px system-ui";ctx.textAlign="center";ctx.fillText(["SEKTÖR A","VERİ AĞI","LAB 03","ARŞİV","GEOMETRİ","ANALİZ","MERKEZ","GÜVENLİK","KONTROL","ÇIKIŞ"][room],825,65);ctx.fillStyle="#65d9b8";for(let i=0;i<5;i++)ctx.fillRect(779+i*17,78,10,5);
+ // room title plate and door
+ panel(340,128,280,43,"#f8fbf4","#ffffff",12);ctx.fillStyle="#344b5d";ctx.font="800 17px system-ui";ctx.textAlign="center";ctx.fillText(rooms[room].name,480,155);
+ shadow(480,104,82,12,8);rounded(405,25,150,76,12,"#1d3448","#b7d0df");rounded(416,34,128,58,8,room===9?"#2d806e":"#365a70","#91b3c5");ctx.fillStyle="#effcff";ctx.font="bold 12px system-ui";ctx.fillText(room===9?"ANA ÇIKIŞ":"ODA "+String(room+1).padStart(2,"0")+"  /  SONRAKİ",480,60);ctx.fillStyle="#9debd4";ctx.beginPath();ctx.arc(480,76,4,0,Math.PI*2);ctx.fill();
+ // distinct side furniture, with enough open walking space
+ if(room%2===0){shelf(47,205,88,142);shelf(825,205,88,142)}else{desk(48,220,150,62,c[2]);desk(762,220,150,62,c[2])}
+ // work islands / room props
+ if(room===0||room===2||room===6){desk(190,390,150,70,c[2]);desk(620,390,150,70,c[2]);}
+ else if(room===1||room===3||room===7){for(let i=0;i<3;i++){panel(175+i*235,390,145,62,"#d4dce4","#ffffff",10);rounded(188+i*235,402,119,33,6,"#344d63");ctx.fillStyle="#a1e5d5";ctx.font="bold 10px system-ui";ctx.fillText(["PATTERN","POLYNOM","SECURITY"][i],247+i*235,423)}}
+ else {plant(205,465,.95);plant(755,465,.95);panel(78,390,120,48,"#dce5e9","#ffffff",10);panel(762,390,120,48,"#dce5e9","#ffffff",10)}
+ // central interactive station with layered console and screen
+ shadow(480,375,160,36,18);ctx.save();ctx.shadowColor=c[2]+"88";ctx.shadowBlur=30;rounded(348,235,264,160,20,"#243c51","#b8d2df");ctx.restore();
+ rounded(360,246,240,137,15,"#3b5a70","#7899ad");rounded(374,258,212,98,11,"#13283b","#9bb8c8");
+ // screen gradient
+ const sg=ctx.createLinearGradient(374,258,586,356);sg.addColorStop(0,"#17364a");sg.addColorStop(1,"#234c60");rounded(380,264,200,86,8,sg);
+ ctx.fillStyle="#75e2c6";ctx.font="900 11px system-ui";ctx.textAlign="center";ctx.fillText("MATEMATİK  /  ERİŞİM PANELİ",480,284);
+ ctx.fillStyle="#efffff";ctx.font="bold 22px system-ui";ctx.fillText(["03 × ? + 05","2 → 6 → 18","f(x) = 2x − 3","P(x) = 3x²−2x+4","∠  +  ∠  = 180°","P(A) = ?","x̄ = ?","2x + 4 < 14","A = a × b","FINAL ACCESS"][room],480,316);
+ ctx.fillStyle="#8caebd";ctx.font="10px system-ui";ctx.fillText("ŞİFREYİ ÇÖZ  •  KİLİDİ AÇ",480,338);
+ // console controls and indicator lights
+ for(let i=0;i<5;i++){ctx.fillStyle=["#70e1bd","#8db8ed","#e7c77e"][i%3];ctx.beginPath();ctx.arc(402+i*39,369,4,0,Math.PI*2);ctx.fill()}
+ rounded(390,388,180,8,4,"#182c3d");rounded(410,388,140,8,4,c[3]);
+ // glowing interaction ring
+ const pulse=.5+.5*Math.sin(now/330);ctx.save();ctx.globalAlpha=.35+pulse*.35;ctx.strokeStyle="#4ce0bd";ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(480,430,43+pulse*9,14+pulse*4,0,0,Math.PI*2);ctx.stroke();ctx.restore();
+ ctx.save();ctx.shadowColor="#4ce0bd";ctx.shadowBlur=18;rounded(458,408,44,30,10,"#174f51","#7df0d0");ctx.restore();ctx.fillStyle="#eafff8";ctx.font="900 13px system-ui";ctx.fillText("E",480,428);
+ // small room-specific decorative props
+ rounded(72,500,140,42,9,"#314b60","#9ab4c4");ctx.fillStyle="#b9d7e1";ctx.font="bold 10px system-ui";ctx.fillText("AKADEMİ AĞI  •  "+String(room+1).padStart(2,"0"),142,525);
+ rounded(748,500,140,42,9,"#314b60","#9ab4c4");ctx.fillStyle="#8de4c8";ctx.fillText("● SİSTEM AKTİF",818,525);
+ // character: animated top-down adventurer with backpack and directional face
+ const moving=keys.up||keys.down||keys.left||keys.right,step=moving?Math.sin(now/75)*2.5:0;
+ ctx.save();ctx.translate(player.x,player.y+step);shadow(0,16,21,9,9);
+ // backpack
+ rounded(-16,-3,32,27,10,"#b96f49","#f1b18b");rounded(-12,0,24,18,7,"#d28a5e");
+ // body and arms
+ rounded(-13,-7,26,30,10,"#2e7290","#b7e5ec");rounded(-17,-2,7,18,4,"#e7b68f");rounded(10,-2,7,18,4,"#e7b68f");
+ // head
+ ctx.fillStyle="#efc39f";ctx.beginPath();ctx.arc(0,-16,13,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#26384b";ctx.beginPath();ctx.arc(0,-19,13,Math.PI,Math.PI*2);ctx.fill();ctx.fillRect(-13,-20,26,5);
+ // face direction eyes
+ const fx=Math.cos(player.face),fy=Math.sin(player.face);ctx.fillStyle="#203348";ctx.beginPath();ctx.arc(fx*4-3,-15+fy*2,1.8,0,Math.PI*2);ctx.arc(fx*4+3,-15+fy*2,1.8,0,Math.PI*2);ctx.fill();
+ // shoes
+ rounded(-10,20+step*.3,8,7,3,"#24394c");rounded(2,20-step*.3,8,7,3,"#24394c");
+ ctx.restore();
+ // interaction label follows player
+ if(near&&!quizOpen){ctx.save();ctx.shadowColor="#4ce0bd";ctx.shadowBlur=15;rounded(player.x-94,player.y-73,188,29,9,"#12283beF","#6ce7c5");ctx.restore();ctx.fillStyle="#eafff8";ctx.font="bold 12px system-ui";ctx.textAlign="center";ctx.fillText("E  •  PANELİ İNCELE",player.x,player.y-54)}
+ if(toast&&now<toastUntil){rounded(270,544,420,34,11,"#12263bea","#ffffff55");ctx.fillStyle="#fff";ctx.font="bold 13px system-ui";ctx.fillText(toast,480,566)}
 }
 function draw(){ctx.clearRect(0,0,960,600);drawRoom()}
 function update(t){let dt=Math.min((t-last)/1000||0,.04);last=t;if(!quizOpen&&solved<10){let dx=(keys.right?1:0)-(keys.left?1:0),dy=(keys.down?1:0)-(keys.up?1:0);if(dx||dy){let m=Math.hypot(dx,dy);dx/=m;dy/=m;player.x+=dx*player.speed*dt;player.y+=dy*player.speed*dt;player.face=Math.atan2(dy,dx)}
